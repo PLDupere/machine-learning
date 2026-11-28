@@ -17,3 +17,14 @@ __pycache__/
 
 # Code Spell
 .cspell.jsonc
+
+# data
+data/
+
+# Rapport
+rapport/*
+!rapport/report_v1.0.tex
+!rapport/report_v1.0.pdfi
+
+# Résultats
+# result/*
