@@ -1,0 +1,4 @@
+kmeans__n_clusters,pca,selector__feature_set,status,n_clusters,silhouette,davies_bouldin,temps_s,erreur,pca__n_components
+3,"PCA(n_components=3, random_state=42)",Educ + SES + CDR + ASF,ok,3,0.4891672487795455,0.6839870405455386,0.020178599996143,,2.0
+3,"PCA(n_components=3, random_state=42)",Age + Educ + CDR + ASF,ok,3,0.4881187997982906,0.6365888551397367,0.0208045010003843,,2.0
+3,"PCA(n_components=3, random_state=42)",Educ + CDR + ASF,ok,3,0.484924522234739,0.6400540587649083,0.0210764000003109,,2.0
