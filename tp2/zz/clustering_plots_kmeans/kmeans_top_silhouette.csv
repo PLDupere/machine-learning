@@ -1,4 +1,0 @@
-kmeans__n_clusters,pca,selector__feature_set,status,n_clusters,silhouette,davies_bouldin,temps_s,erreur,pca__n_components
-4,"PCA(n_components=3, random_state=42)",Age + MMSE + CDR,ok,4,0.5287057039981418,0.600245678486248,0.0226591000027838,,2.0
-6,"PCA(n_components=3, random_state=42)",Age + Educ + MMSE + CDR + eTIV (mm3),ok,6,0.5225112159869851,0.4861128487262101,0.0285162000000127,,2.0
-6,"PCA(n_components=3, random_state=42)",Age + Educ + MMSE + CDR + ASF,ok,6,0.5101073067276417,0.4954260597494407,0.0272945000033359,,2.0
