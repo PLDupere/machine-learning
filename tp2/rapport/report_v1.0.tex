@@ -7,7 +7,7 @@
 
 %NOTE: This report format is 
 
-\newcommand{\reporttitle}{{\huge \textsc{Rapport} \\ \vspace{0.5cm} {\Large Étude expérimentale d'un algorithme d'apprentissage supervisé (SVM)}}}
+\newcommand{\reporttitle}{{\huge \textsc{Rapport} \\ \vspace{0.5cm} {\Large Étude expérimentale d'un algorithme d'apprentissage non supervisé}}}
 \newcommand{\reportauthorOne}{Pier-Luc Dupéré}
 \newcommand{\reportProfessor}{Yacine Yaddaden, Ph. D.}
 \newcommand{\reporttype}{Coursework}
@@ -30,23 +30,25 @@
 %If a table of content is needed, simply uncomment the following lines
 \tableofcontents
 \newpage
-
+% \cite{noauthor_open_nodate}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%% Main document
 \section{Introduction}
-Ce travail pratique étudie expérimentalement un algorithme d'apprentissage supervisé, le SVM, 
-appliqué à la classification d'images IRM. Il consiste à construire un pipeline complet, à analyser 
-les principaux paramètres du modèle et à évaluer son comportement au moyen de différentes expériences. 
-L'objectif est de comprendre et d'expliquer les résultats obtenus, au-delà de la seule recherche de 
-bonnes performances.\newline
+Ce travail pratique étudie expérimentalement un algorithme d'apprentissage non supervisé. La méthodologie 
+appliqué le K-means. Cette technique à la sera utiliser afin de découvrir des structures et des motifs dans un ensemble de 
+données appartenant à des images IRM. Ce processus passera par plusieurs étapes, incluant la préparation des données, 
+la sélection et la réduction de dimension. Puis, l'algorithme sera appliqué pour effectuer une plusieurs expérimentations 
+afin de faire l'étude d'hyperparamètres et d'évaluer les performances du modèle.
+\newline
 
 \section*{Notes}
 La rédaction et la mise en forme de ce document ont été réalisées avec LaTeX et 
 Visual Studio Code. Les outils de correction orthographique (Code Spell checker) et d'autocomplétion 
 (IntelliSense) ont été utilisés comme aide à la rédaction. Il peut donc y avoir une forme d'intelligence
 artificielle qui aide a la redaction.
+\newline
 
 \section{Choix, exploration et compréhension des données}
-Le projet OASIS\cite{noauthor_open_nodate} met gratuitement à la disposition des chercheurs des données d'imagerie du 
+Le projet OASIS[1] met gratuitement à la disposition des chercheurs des données d'imagerie du 
 cerveau. On a utiliser la base de données OASIS 1 qui contient des images à résonance magnétique
 ayant été diagnostiquer pas des médecins professionnels. Dans cette base de données, on retrouve 
 le résultats des patients et qui sont classifier en 4 catégories. De plus, la base de données contient 
@@ -54,395 +56,424 @@ d'autres informations et évaluations, comme les résultats de tests cognitifs e
 
 \newpage
 \section{Prétraitement et représentation des données}
-En ce qui concerne la préparation des données, on a extrait des coupes axial du cerveau de chaque 
-patients. Pour faire la sélection des tranches, on a utiliser un logiciel appeler XMedCon\cite{noauthor_xmedcon_nodate}. On a
-pris 25 coupes par échantillon. Les coupes de 80 à 104 inclusivement de chaque fichier hdr.
-\newline
+En ce qui concerne la préparation des données, on a utilisé seulement les autres informations associées aux images IRM. 
+On les retrouve sous forme de de trois catégories qui sont les suivantes:
+\begin{itemize}
+    \item \textbf{Données démographiques} : sexe, latéralité manuelle, âge, scolarité et statut socioéconomique.
 
-Dans ce travail, seulement 15 échantillons pour chacune des trois catégories : 
+    \item \textbf{Données cliniques} : mini-examen de l'état mental et échelle d'évaluation clinique de la démence.
+
+    \item \textbf{Volumes anatomiques dérivés} : volume intracrânien total estimé, le facteur de mise à l'échelle de l'atlas ainsi que le volume cérébral total normalisé.
+\end{itemize}
+
+\vspace{0.5\baselineskip}
+Pour l'exercice, on a utilisé seulement les données cliniques et anatomiques dérivées. Le mini-examen de l'état 
+mental (MMSE) est une échelle d'évaluation clinique de la démence sur 30 points. Les scores CDR sont interprétés comme suit : 0 
+indique l'absence de démence, 0,5 une démence très légère, 1 une démence légère et 2 une démence modérée. 
+Tous les participants présentant un score CDR supérieur à 0 ont reçu un diagnostic de maladie d'Alzheimer probable.
+\newline
+Les volumes anatomiques dérivés comprennent le volume intracrânien total estimé (eTIV), exprimé en mm$^3$. Le facteur 
+de mise à l'échelle de l'atlas (ASF) ainsi que le volume cérébral total normalisé (nWBV), 
+\newline
+Dans ce travail, seulement les échantillons des trois catégories sont conservés : 
 \begin{itemize}
     \item Démence légère (Mild Demented)
     \item Sans démence (Non Demented)
     \item Démence très légère (Very Mild Demented)
 \end{itemize}
 \vspace{0.5\baselineskip}
-Le code pré-traite une image IRM du cerveau. Il la convertit en niveaux de gris, applique un 
-flou gaussien, puis utilise le seuillage d:Otsu et des opérations morphologiques pour nettoyage
-de l'image. Il repère ensuite les contours situés dans la zone centrale afin de créer un masque 
-du cerveau. Ce masque est appliqué à l'image, puis la zone obtenue est recadrée et redimensionnée 
-en 128 × 128 pixels pour faciliter son analyse. On applique cela a tout les IRM et on sauvegarde le 
-tout sous forme de png. 
+
+Les données sont sous forme de fichier CSV. Chaque ligne représente un échantillon, et chaque colonne correspond à 
+une caractéristique ou à une variable. On peut donc les visualiser dans la figure ci-dessous. On observe que
+les données vont être par la suite balancé afin d'avoir un nombre égal d'échantillons pour chaque catégorie.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{img/pretraitement.JPG}
-    \caption{Étapes du prétraitement des images IRM}
-    \label{fig:pretraitement}
+    \includegraphics[width=1.0
+    \textwidth]{img/raw_data.JPG}
+    \caption{Données brutes des images IRM}
+    \label{fig:raw_data}
 \end{figure}
-
+\vspace{0.5\baselineskip}
 
 \newpage
-\section{Sélection / réduction de dimension}
-Le Local Binary Pattern (LBP) de la librairie scikit-image\cite{noauthor_local_nodate} est utilisé afin de réduire et 
-sélectionner l'information des IRM. Cette fonction compare les pixels voisins au pixel central. 
-Cela forment un motif binaire qui représente la texture autour du pixel. On peut ensuite utiliser 
-les motifs obtenus pour générer un histogramme pour caractériser et classer les textures.
-Dans notre étude, la classification des textures revient à classer les échantillons selon leur catégorie.
-\newline
+\section{Sélection et transformation des caractéristiques}
+En enlevant les donnees démographiques, on se retrouve avec 5 variables. Le MMSE évalue les capacités cognitives, 
+tandis que le CDR renseigne sur la sévérité de la démence. Les mesures eTIV, nWBV et ASF décrivent des 
+caractéristiques anatomiques du cerveau et permettent notamment de tenir compte des différences de taille 
+intracrânienne et de volume cérébral entre les individus. On va essayer de les visualiser 
+s'il existe des relations entre elles.
+\newline\newline
+On va évaluer toutes les combinaisons possibles de deux variables ou plus parmi les cinq variables retenues, 
+soit un total de 26.
 
-Les parameters de la fonction sont les suivants:
-\begin{itemize}
-    \item P=8 (nombre de point)
-    \item R=3 (rayon)
-    \item method="default" (changements d'intensité en niveaux de gris sans rotations.)
-\end{itemize}
+\[
+\sum_{k=2}^{5} \binom{5}{k}
+= \binom{5}{2} + \binom{5}{3} + \binom{5}{4} + \binom{5}{5}
+= 10 + 10 + 5 + 1
+= 26.
+\]
+
+
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{img/LBP.JPG}
-    \caption{À gauche : représentation de l'image LBP ; à droite : histogramme correspondant}
-    \label{fig:LBP}
+    \includegraphics[width=1.0
+    \textwidth]{img/oasis_feature_distributions.png}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:feature_distributions}
 \end{figure}
+\vspace{0.5\baselineskip}
 
 
-De plus, une réduction de dimension par analyse en composantes principales de type PCA est appliquée 
-aux données dans le pipeline\cite{noauthor_pipeline_nodate} d'execution. 
-
-Les parameters du PCA:
-\begin{itemize}
-    \item \texttt{n\_components=0.95} (\% de la variance des données conservée)
-    \item \texttt{svd\_solver=auto} (méthode de calcul utilisé)
-    \item \texttt{power\_iteration\_normalizer=auto}
-\end{itemize}
 
 
 \newpage
 \section{Compréhension et recherche sur l'algorithme}
+L'algorithme \textit{K-means} est une méthode d'apprentissage non supervisé qui regroupe les observations 
+en $k$ groupes, appelés \textit{clusters}, selon leur similarité.
 
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.95\textwidth]{img/SVM.JPG}
-    \caption{Pipeline réalise une classification avec un SVM}
-    \label{fig:SVM}
-\end{figure}
-
-Dans l'image ci-dessus, on peut voir un pipeline qui standardise les caractéristiques et puis qui réduit 
-leur nombre en conservant un pourcentage de la variance. Par la suite, on utilise un SVM pour classer les échantillons.
-
-Dans le tableau ci-dessous, il y a un résumé synthèse de tout les principale hyperparamètres. On peut voir 
-la fonction que chacun de chacun ainsi que leur effets sur l'hyperplan qui segmente les échantillons. De plus, 
-les valeurs typique qui vont être tester plus tard.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Principaux hyperparamètres d'un SVM \cite{noauthor_svc_nodate}}
-    \label{tab:hyperparametres-svm}
-    \begin{tabularx}{\textwidth}{
-        |>{\ttfamily}l
-        |X
-        |X
-        |>{\ttfamily}l|
-    }
-        \hline
-        \normalfont\textbf{Hyperparamètre} &
-        \textbf{Fonction} &
-        \textbf{Effets} &
-        \normalfont\textbf{Valeurs} \\
-        \hline
-        kernel &
-        Type de noyau utilisé &
-        Détermine la forme de la frontière de décision &
-        \normalfont\texttt{linear}, \texttt{poly}, \texttt{rbf}, \texttt{sigmoid} \\
-        \hline
-
-        C &
-        Pénalisation des erreurs de classification &
-        Une faible valeur favorise une marge plus large et peut entraîner du sous-apprentissage ; une valeur élevée pénalise davantage les erreurs et peut favoriser le surapprentissage &
-        \normalfont{0.01 à 100} \\
-        \hline
-
-        gamma &
-        Inverse du rayon d'influence, notamment pour le noyau RBF &
-        Une faible valeur produit une frontière plus lisse ; une valeur élevée peut la rendre plus complexe &
-        \normalfont{0.001 à 10.0} \\
-        \hline
-
-        degree &
-        Degré du polynôme utilisé par le noyau polynomial &
-        Un degré plus élevé permet une frontière de décision plus flexible &
-        \normalfont{2 à 5} \\
-        \hline
-
-        coef0 &
-        Terme constant des noyaux polynomial et sigmoid &
-        Influence la forme du noyau, notamment dans le cas du noyau polynomial &
-        \normalfont{0.0 à 1.0} \\
-        \hline
-    \end{tabularx}
-\end{table}
-
-
-\newpage
-\section{Protocole de validation et métriques}
-Afin de cherche la meilleure combinaison de paramètres pour un modèle. On a utiliser la librairie 
-GridSearchCV\cite{noauthor_gridsearchcv_nodate}. Elle teste les combinaisons indiquées et évalue chacune 
-avec une validation croisée, puis sélectionne celle qui obtient le meilleur score.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.95\textwidth]{img/gridsearchcv.JPG}
-    \caption{Utilisation de GridSearchCV}
-    \label{fig:GridSearchCV}
-\end{figure}
-
-
-Pour chaque combinaison, GridSearchCV évalue les performances en validation croisée (cv), avec l'accuracy 
-comme mesure. Il teste chacune des combinaisons répétée pour les différentes validations croisées avec 
-StratifiedKFold\cite{noauthor_stratifiedkfold_nodate}. Cela signifie que chaque combinaison de paramètres sera évaluée sur ces 10 découpages, 
-puis comparée selon son accuracy moyenne.
-
-Après l'entrainment du model, on prend le meilleur résultat avec les meilleurs paramètres. 
-
-
-Pour finir, le meilleur modèle est évalué sur les données de test, qu'il n'a pas vues pendant 
-son entraînement. Il prédit la classe de chaque échantillon. Ces prédictions sont comparées 
-aux vraies classes pour calculer son exactitude et produire des documents afin de faciliter 
-l'analyse des performances du modèle sur les données de test.
-
-\section{Présentation et interprétation des résultats}
-\subsection{Noyau linéaire (linear)}
-\begin{figure}[htbp]
-    \centering
-
-    \includegraphics[width=0.68\textwidth]{img/score lineaire.JPG}
-    \hfill
-    \includegraphics[width=0.28\textwidth]{img/matrix_lineaire.JPG}
-
-    \par\vspace{0.5cm}
-
-    \includegraphics[width=\textwidth]{img/kernel-linear_C-0.1_PCA-0.8_courbes.png}
-
-    \caption{Résultats du noyau linéaire}
-    \label{fig:linear}
-\end{figure}
-
-La matrice de confusion montre que le modèle classe correctement 36 images
-\textit{Mild Demented}, 36 images \textit{Non Dementia} et 24 images
-\textit{Very Mild Demented}. Sur les 180 images évaluées, 96 sont correctement
-classées, ce qui correspond à une exactitude de 53,3\,\%.\newline\newline
-
-Le rapport de classification indique que la classe \textit{Non Dementia}
-obtient le meilleur F1-score (0,615), tandis que la classe
-\textit{Very Mild Demented} obtient le plus faible (0,440). Le F1-score macro
-est de 0,531 et le F1-score pondéré est de 0,535.
-\newline\newline
-
-La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-(AUC = 0,830), suivie de \textit{Mild Demented} (0,730). 
-La classe \textit{Very Mild Demented} est la moins bien distinguée (0,639).\newline\newline
-
-La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-est de 0,662 pour \textit{Non Dementia}, de 0,615 pour \textit{Mild Demented} et 
-de 0,411 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-\textit{Very Mild Demented}.\newline\newline
-
-Les paramètres retenus pour le modèle SVM sont les suivants :
-\begin{itemize}
-    \item Noyau : linéaire (\textit{linear})
-    \item Paramètre de régularisation \(C\) : \(0{,}1\)
-    \item Variance conservée par la PCA : \(80\,\%\)
-\end{itemize}
+Son fonctionnement repose sur les étapes suivantes :
+\begin{enumerate}
+    \item Choisir $k$ centroïdes initiaux.
+    \item Attribuer chaque observation au centroïde le plus proche.
+    \item Recalculer chaque centroïde en prenant la moyenne des observations qui lui sont attribuées.
+    \item Répéter l'attribution des observations et le recalcule des centroïdes jusqu'à ce que les groupes se stabilisent.
+\end{enumerate}
 \vspace{0.5\baselineskip}
-Aucun paramètre \(\gamma\) ni \textit{coef0} n'est indiqué pour ce noyau.
+L'algorithme cherche à minimiser la distance entre chaque observation et le centroïde du groupe auquel elle 
+appartient. Le nombre $k$ doit être défini à l'avance. Comme \textit{K-means} repose sur des calculs de 
+distance entre deux points. Il est généralement important de standardiser les variables avant l'analyse.
 
-\newpage
-\subsection{Noyau polynomial (poly)}
+
+
+\section{Étude des paramètres et variantes }
+
 \begin{figure}[htbp]
     \centering
-
-    \includegraphics[width=0.68\textwidth]{img/score poly.JPG}
-    \hfill
-    \includegraphics[width=0.28\textwidth]{img/matrix poly.JPG}
-
-    \par\vspace{0.5cm}
-
-    \includegraphics[width=\textwidth]{img/kernel-poly_C-2_PCA-0.99_gamma-auto_coef0-0.1_courbes.png}
-
-    \caption{Résultats du noyau polynomial}
-    \label{fig:polynomial}
+    \includegraphics[width=1.0
+    \textwidth]{img/parameter.JPG}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:feature_distributions}
 \end{figure}
-
-La matrice de confusion montre que le modèle classe correctement 56 images
-\textit{Mild Demented}, 54 images \textit{Non Dementia} et 41 images
-\textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
-classées, ce qui correspond à une exactitude de 83,9\,\%.\newline\newline
-
-Le rapport de classification indique que la classe \textit{Non Dementia}
-obtient le meilleur F1-score (0,9), tandis que la classe
-\textit{Very Mild Demented} obtient le plus faible (0,774). Le F1-score macro
-est de 0,836 et le F1-score pondéré est de 0,839.
-\newline\newline
-
-La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-(AUC = 0,958), suivie de \textit{Mild Demented} (0,930). 
-La classe \textit{Very Mild Demented} est la moins bien distinguée (0,921).\newline\newline
-
-La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-est de 0,933 pour \textit{Non Dementia}, de 0,884 pour \textit{Mild Demented} et 
-de 0,794 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-\textit{Very Mild Demented}.\newline\newline
-
-Les paramètres retenus pour le modèle SVM sont les suivants :
-\begin{itemize}
-    \item Noyau : linéaire (\textit{linear})
-    \item Paramètre de régularisation \(C\) : \(0{,}1\)
-    \item Variance conservée par la PCA : \(80\,\%\)
-    \item Paramètre \(\gamma\) : \textit{auto}
-    \item Paramètre \textit{coef0} : \(0{,}1\)
-\end{itemize}
-\vspace{0.5\baselineskip}
-Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-\(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-numériques prédéfinies.
-
-\newpage
-\subsection{Noyau RBF}
-\begin{figure}[htbp]
-    \centering
-
-    \includegraphics[width=0.68\textwidth]{img/score rbf.JPG}
-    \hfill
-    \includegraphics[width=0.28\textwidth]{img/matrix rbf.JPG}
-
-    \par\vspace{0.5cm}
-
-    \includegraphics[width=\textwidth]{img/kernel-rbf_C-2_PCA-0.8_gamma-auto_courbes.png}
-
-    \caption{Résultats du noyau RBF}
-    \label{fig:RBF}
-\end{figure}
-
-La matrice de confusion montre que le modèle classe correctement 55 images
-\textit{Mild Demented}, 52 images \textit{Non Dementia} et 38 images
-\textit{Very Mild Demented}. Sur les 180 images évaluées, 145 sont correctement
-classées, ce qui correspond à une exactitude de 80,6\,\%.\newline\newline
-
-Le rapport de classification indique que la classe \textit{Mild Demented}
-obtient le meilleur F1-score (0,833), tandis que la classe
-\textit{Very Mild Demented} obtient le plus faible (0,738). Le F1-score macro
-est de 0,801 et le F1-score pondéré est de 0,805.
-\newline\newline
-
-La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-(AUC = 0,935), suivie de \textit{Mild Demented} (0,908). 
-La classe \textit{Very Mild Demented} est la moins bien distinguée (0,896).\newline\newline
-
-La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-est de 0,885 pour \textit{Non Dementia}, de 0,879 pour \textit{Mild Demented} et 
-de 0,816 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-\textit{Very Mild Demented}.\newline\newline
-
-Les paramètres retenus pour le modèle SVM sont les suivants :
-\begin{itemize}
-    \item Noyau : linéaire (\textit{RBF})
-    \item Paramètre de régularisation \(C\) : \(2{,}0\)
-    \item Variance conservée par la PCA : \(80\,\%\)
-    \item Paramètre \(\gamma\) : \textit{auto}
-\end{itemize}
 \vspace{0.5\baselineskip}
 
-Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-\(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-numériques prédéfinies. Aucun paramètre \textit{coef0} n'est indiqué pour ce noyau.
+% Dans l'image ci-dessus, on peut voir un pipeline qui standardise les caractéristiques et puis qui réduit 
+% leur nombre en conservant un pourcentage de la variance. Par la suite, on utilise un SVM pour classer les échantillons.
 
-\newpage
-\subsection{Noyau sigmoïde (sigmoid)}
-\begin{figure}[htbp]
-    \centering
+% Dans le tableau ci-dessous, il y a un résumé synthèse de tout les principale hyperparamètres. On peut voir 
+% la fonction que chacun de chacun ainsi que leur effets sur l'hyperplan qui segmente les échantillons. De plus, 
+% les valeurs typique qui vont être tester plus tard.
 
-    \includegraphics[width=0.68\textwidth]{img/score sigmoid.JPG}
-    \hfill
-    \includegraphics[width=0.28\textwidth]{img/matrix sigmoid.JPG}
+% \begin{table}[htbp]
+%     \centering
+%     \caption{Principaux hyperparamètres d'un SVM \cite{noauthor_svc_nodate}}
+%     \label{tab:hyperparametres-svm}
+%     \begin{tabularx}{\textwidth}{
+%         |>{\ttfamily}l
+%         |X
+%         |X
+%         |>{\ttfamily}l|
+%     }
+%         \hline
+%         \normalfont\textbf{Hyperparamètre} &
+%         \textbf{Fonction} &
+%         \textbf{Effets} &
+%         \normalfont\textbf{Valeurs} \\
+%         \hline
+%         kernel &
+%         Type de noyau utilisé &
+%         Détermine la forme de la frontière de décision &
+%         \normalfont\texttt{linear}, \texttt{poly}, \texttt{rbf}, \texttt{sigmoid} \\
+%         \hline
 
-    \par\vspace{0.5cm}
+%         C &
+%         Pénalisation des erreurs de classification &
+%         Une faible valeur favorise une marge plus large et peut entraîner du sous-apprentissage ; une valeur élevée pénalise davantage les erreurs et peut favoriser le surapprentissage &
+%         \normalfont{0.01 à 100} \\
+%         \hline
 
-    \includegraphics[width=\textwidth]{img/kernel-sigmoid_C-0.5_PCA-0.9_courbes.png}
+%         gamma &
+%         Inverse du rayon d'influence, notamment pour le noyau RBF &
+%         Une faible valeur produit une frontière plus lisse ; une valeur élevée peut la rendre plus complexe &
+%         \normalfont{0.001 à 10.0} \\
+%         \hline
 
-    \caption{Résultats du noyau sigmoid}
-    \label{fig:sigmoid}
-\end{figure}
+%         degree &
+%         Degré du polynôme utilisé par le noyau polynomial &
+%         Un degré plus élevé permet une frontière de décision plus flexible &
+%         \normalfont{2 à 5} \\
+%         \hline
 
-La matrice de confusion montre que le modèle classe correctement 34 images
-\textit{Mild Demented}, 34 images \textit{Non Dementia} et 26 images
-\textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
-classées, ce qui correspond à une exactitude de 46,7\,\%.\newline\newline
-
-Le rapport de classification indique que la classe \textit{Non Dementia}
-obtient le meilleur F1-score (0,567), tandis que la classe
-\textit{Very Mild Demented} obtient le plus faible (0,491). Le F1-score macro
-est de 0,521 et le F1-score pondéré est de 0,523.
-\newline\newline
-
-La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-(AUC = 0,800), suivie de \textit{Mild Demented} (0,713). 
-La classe \textit{Very Mild Demented} est la moins bien distinguée (0,641).\newline\newline
-
-La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-est de 0,656 pour \textit{Non Dementia}, de 0,608 pour \textit{Mild Demented} et 
-de 0,414 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-\textit{Very Mild Demented}.\newline\newline
-
-Les paramètres retenus pour le modèle SVM sont les suivants :
-\begin{itemize}
-    \item Noyau : linéaire (\textit{linear})
-    \item Paramètre de régularisation \(C\) : \(0{,}5\)
-    \item Variance conservée par la PCA : \(90\,\%\)
-    \item Paramètre \(\gamma\) : \textit{scale}
-    \item Paramètre \textit{coef0} : \(0{,}0\)
-\end{itemize}
-\vspace{0.5\baselineskip}
-Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-\(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-numériques prédéfinies.
-
-\subsection{Analyses des résultats}
-Les résultats montrent que le choix du noyau influence fortement les performances du SVM. 
-Le noyau polynomial obtient les meilleurs résultats suivi du noyau RBF. Ces deux noyaux 
-distinguent mieux les classes que les noyaux linéaire et sigmoïde. Donc leur performances 
-restent modestes.\newline
-
-Pour les quatre modèles, la classe Very Mild Demented est la plus difficile à reconnaître. 
-Elle présente les scores les plus faibles, ce qui suggère une confusion plus importante avec 
-les autres classes. À l'inverse, la classe Non Dementia est généralement mieux distinguée. 
-même si le noyau RBF obtient son meilleur F1-score pour Mild Demented.\newline
-
-Parmi les modèles évalués avec la grille de paramètre définit dans le code, le noyau polynomial constitue le 
-meilleur choix. Cependant, une exploration supplémentaire sur les hyperparamètres serait 
-nécessaire pour choisir quelle est le meilleur noyau.\newline
-\newpage
-\section{Bilan critique de l'algorithme}
+%         coef0 &
+%         Terme constant des noyaux polynomial et sigmoid &
+%         Influence la forme du noyau, notamment dans le cas du noyau polynomial &
+%         \normalfont{0.0 à 1.0} \\
+%         \hline
+%     \end{tabularx}
+% \end{table}
 
 
-Les méthodes à noyaux offrent une grande flexibilité et permettent de modéliser des 
-relations non linéaires, même avec des jeux de données de taille modérée. 
-Elles reposent aussi sur des bases théoriques solides et peuvent être adaptées 
-à différents types de données.\newline
+% \newpage
+% \section{Protocole de validation et métriques}
+% Afin de cherche la meilleure combinaison de paramètres pour un modèle. On a utiliser la librairie 
+% GridSearchCV\cite{noauthor_gridsearchcv_nodate}. Elle teste les combinaisons indiquées et évalue chacune 
+% avec une validation croisée, puis sélectionne celle qui obtient le meilleur score.
 
-Elles présentent toutefois des limites : leur coût de calcul augmente fortement 
-avec le nombre d'échantillons, leurs performances dépendent du réglage des 
-hyperparamètres et leurs décisions sont parfois difficiles à interpréter. 
-La prédiction peut aussi être lente, et l'obtention de probabilités nécessite 
-une étape de calibrage supplémentaire.\newline
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.95\textwidth]{img/gridsearchcv.JPG}
+%     \caption{Utilisation de GridSearchCV}
+%     \label{fig:GridSearchCV}
+% \end{figure}
 
-Les SVM peuvent souffrir de surapprentissage lorsque leur modèle est trop complexe, ou de 
-sous-apprentissage lorsqu'il est trop simple. Le réglage des hyperparamètres et la validation 
-croisée permettent de trouver un bon équilibre et d'améliorer leur capacité à généraliser à de 
-nouvelles données.
+
+% Pour chaque combinaison, GridSearchCV évalue les performances en validation croisée (cv), avec l'accuracy 
+% comme mesure. Il teste chacune des combinaisons répétée pour les différentes validations croisées avec 
+% StratifiedKFold\cite{noauthor_stratifiedkfold_nodate}. Cela signifie que chaque combinaison de paramètres sera évaluée sur ces 10 découpages, 
+% puis comparée selon son accuracy moyenne.
+
+% Après l'entrainment du model, on prend le meilleur résultat avec les meilleurs paramètres. 
+
+
+% Pour finir, le meilleur modèle est évalué sur les données de test, qu'il n'a pas vues pendant 
+% son entraînement. Il prédit la classe de chaque échantillon. Ces prédictions sont comparées 
+% aux vraies classes pour calculer son exactitude et produire des documents afin de faciliter 
+% l'analyse des performances du modèle sur les données de test.
+
+% \section{Présentation et interprétation des résultats}
+% \subsection{Noyau linéaire (linear)}
+% \begin{figure}[htbp]
+%     \centering
+
+%     \includegraphics[width=0.68\textwidth]{img/score lineaire.JPG}
+%     \hfill
+%     \includegraphics[width=0.28\textwidth]{img/matrix_lineaire.JPG}
+
+%     \par\vspace{0.5cm}
+
+%     \includegraphics[width=\textwidth]{img/kernel-linear_C-0.1_PCA-0.8_courbes.png}
+
+%     \caption{Résultats du noyau linéaire}
+%     \label{fig:linear}
+% \end{figure}
+
+% La matrice de confusion montre que le modèle classe correctement 36 images
+% \textit{Mild Demented}, 36 images \textit{Non Dementia} et 24 images
+% \textit{Very Mild Demented}. Sur les 180 images évaluées, 96 sont correctement
+% classées, ce qui correspond à une exactitude de 53,3\,\%.\newline\newline
+
+% Le rapport de classification indique que la classe \textit{Non Dementia}
+% obtient le meilleur F1-score (0,615), tandis que la classe
+% \textit{Very Mild Demented} obtient le plus faible (0,440). Le F1-score macro
+% est de 0,531 et le F1-score pondéré est de 0,535.
+% \newline\newline
+
+% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
+% (AUC = 0,830), suivie de \textit{Mild Demented} (0,730). 
+% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,639).\newline\newline
+
+% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
+% est de 0,662 pour \textit{Non Dementia}, de 0,615 pour \textit{Mild Demented} et 
+% de 0,411 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
+% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
+% \textit{Very Mild Demented}.\newline\newline
+
+% Les paramètres retenus pour le modèle SVM sont les suivants :
+% \begin{itemize}
+%     \item Noyau : linéaire (\textit{linear})
+%     \item Paramètre de régularisation \(C\) : \(0{,}1\)
+%     \item Variance conservée par la PCA : \(80\,\%\)
+% \end{itemize}
+% \vspace{0.5\baselineskip}
+% Aucun paramètre \(\gamma\) ni \textit{coef0} n'est indiqué pour ce noyau.
+
+% \newpage
+% \subsection{Noyau polynomial (poly)}
+% \begin{figure}[htbp]
+%     \centering
+
+%     \includegraphics[width=0.68\textwidth]{img/score poly.JPG}
+%     \hfill
+%     \includegraphics[width=0.28\textwidth]{img/matrix poly.JPG}
+
+%     \par\vspace{0.5cm}
+
+%     \includegraphics[width=\textwidth]{img/kernel-poly_C-2_PCA-0.99_gamma-auto_coef0-0.1_courbes.png}
+
+%     \caption{Résultats du noyau polynomial}
+%     \label{fig:polynomial}
+% \end{figure}
+
+% La matrice de confusion montre que le modèle classe correctement 56 images
+% \textit{Mild Demented}, 54 images \textit{Non Dementia} et 41 images
+% \textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
+% classées, ce qui correspond à une exactitude de 83,9\,\%.\newline\newline
+
+% Le rapport de classification indique que la classe \textit{Non Dementia}
+% obtient le meilleur F1-score (0,9), tandis que la classe
+% \textit{Very Mild Demented} obtient le plus faible (0,774). Le F1-score macro
+% est de 0,836 et le F1-score pondéré est de 0,839.
+% \newline\newline
+
+% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
+% (AUC = 0,958), suivie de \textit{Mild Demented} (0,930). 
+% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,921).\newline\newline
+
+% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
+% est de 0,933 pour \textit{Non Dementia}, de 0,884 pour \textit{Mild Demented} et 
+% de 0,794 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
+% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
+% \textit{Very Mild Demented}.\newline\newline
+
+% Les paramètres retenus pour le modèle SVM sont les suivants :
+% \begin{itemize}
+%     \item Noyau : linéaire (\textit{linear})
+%     \item Paramètre de régularisation \(C\) : \(0{,}1\)
+%     \item Variance conservée par la PCA : \(80\,\%\)
+%     \item Paramètre \(\gamma\) : \textit{auto}
+%     \item Paramètre \textit{coef0} : \(0{,}1\)
+% \end{itemize}
+% \vspace{0.5\baselineskip}
+% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
+% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
+% numériques prédéfinies.
+
+% \newpage
+% \subsection{Noyau RBF}
+% \begin{figure}[htbp]
+%     \centering
+
+%     \includegraphics[width=0.68\textwidth]{img/score rbf.JPG}
+%     \hfill
+%     \includegraphics[width=0.28\textwidth]{img/matrix rbf.JPG}
+
+%     \par\vspace{0.5cm}
+
+%     \includegraphics[width=\textwidth]{img/kernel-rbf_C-2_PCA-0.8_gamma-auto_courbes.png}
+
+%     \caption{Résultats du noyau RBF}
+%     \label{fig:RBF}
+% \end{figure}
+
+% La matrice de confusion montre que le modèle classe correctement 55 images
+% \textit{Mild Demented}, 52 images \textit{Non Dementia} et 38 images
+% \textit{Very Mild Demented}. Sur les 180 images évaluées, 145 sont correctement
+% classées, ce qui correspond à une exactitude de 80,6\,\%.\newline\newline
+
+% Le rapport de classification indique que la classe \textit{Mild Demented}
+% obtient le meilleur F1-score (0,833), tandis que la classe
+% \textit{Very Mild Demented} obtient le plus faible (0,738). Le F1-score macro
+% est de 0,801 et le F1-score pondéré est de 0,805.
+% \newline\newline
+
+% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
+% (AUC = 0,935), suivie de \textit{Mild Demented} (0,908). 
+% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,896).\newline\newline
+
+% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
+% est de 0,885 pour \textit{Non Dementia}, de 0,879 pour \textit{Mild Demented} et 
+% de 0,816 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
+% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
+% \textit{Very Mild Demented}.\newline\newline
+
+% Les paramètres retenus pour le modèle SVM sont les suivants :
+% \begin{itemize}
+%     \item Noyau : linéaire (\textit{RBF})
+%     \item Paramètre de régularisation \(C\) : \(2{,}0\)
+%     \item Variance conservée par la PCA : \(80\,\%\)
+%     \item Paramètre \(\gamma\) : \textit{auto}
+% \end{itemize}
+% \vspace{0.5\baselineskip}
+
+% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
+% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
+% numériques prédéfinies. Aucun paramètre \textit{coef0} n'est indiqué pour ce noyau.
+
+% \newpage
+% \subsection{Noyau sigmoïde (sigmoid)}
+% \begin{figure}[htbp]
+%     \centering
+
+%     \includegraphics[width=0.68\textwidth]{img/score sigmoid.JPG}
+%     \hfill
+%     \includegraphics[width=0.28\textwidth]{img/matrix sigmoid.JPG}
+
+%     \par\vspace{0.5cm}
+
+%     \includegraphics[width=\textwidth]{img/kernel-sigmoid_C-0.5_PCA-0.9_courbes.png}
+
+%     \caption{Résultats du noyau sigmoid}
+%     \label{fig:sigmoid}
+% \end{figure}
+
+% La matrice de confusion montre que le modèle classe correctement 34 images
+% \textit{Mild Demented}, 34 images \textit{Non Dementia} et 26 images
+% \textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
+% classées, ce qui correspond à une exactitude de 46,7\,\%.\newline\newline
+
+% Le rapport de classification indique que la classe \textit{Non Dementia}
+% obtient le meilleur F1-score (0,567), tandis que la classe
+% \textit{Very Mild Demented} obtient le plus faible (0,491). Le F1-score macro
+% est de 0,521 et le F1-score pondéré est de 0,523.
+% \newline\newline
+
+% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
+% (AUC = 0,800), suivie de \textit{Mild Demented} (0,713). 
+% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,641).\newline\newline
+
+% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
+% est de 0,656 pour \textit{Non Dementia}, de 0,608 pour \textit{Mild Demented} et 
+% de 0,414 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
+% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
+% \textit{Very Mild Demented}.\newline\newline
+
+% Les paramètres retenus pour le modèle SVM sont les suivants :
+% \begin{itemize}
+%     \item Noyau : linéaire (\textit{linear})
+%     \item Paramètre de régularisation \(C\) : \(0{,}5\)
+%     \item Variance conservée par la PCA : \(90\,\%\)
+%     \item Paramètre \(\gamma\) : \textit{scale}
+%     \item Paramètre \textit{coef0} : \(0{,}0\)
+% \end{itemize}
+% \vspace{0.5\baselineskip}
+% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
+% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
+% numériques prédéfinies.
+
+% \subsection{Analyses des résultats}
+% Les résultats montrent que le choix du noyau influence fortement les performances du SVM. 
+% Le noyau polynomial obtient les meilleurs résultats suivi du noyau RBF. Ces deux noyaux 
+% distinguent mieux les classes que les noyaux linéaire et sigmoïde. Donc leur performances 
+% restent modestes.\newline
+
+% Pour les quatre modèles, la classe Very Mild Demented est la plus difficile à reconnaître. 
+% Elle présente les scores les plus faibles, ce qui suggère une confusion plus importante avec 
+% les autres classes. À l'inverse, la classe Non Dementia est généralement mieux distinguée. 
+% même si le noyau RBF obtient son meilleur F1-score pour Mild Demented.\newline
+
+% Parmi les modèles évalués avec la grille de paramètre définit dans le code, le noyau polynomial constitue le 
+% meilleur choix. Cependant, une exploration supplémentaire sur les hyperparamètres serait 
+% nécessaire pour choisir quelle est le meilleur noyau.\newline
+% \newpage
+% \section{Bilan critique de l'algorithme}
+
+
+% Les méthodes à noyaux offrent une grande flexibilité et permettent de modéliser des 
+% relations non linéaires, même avec des jeux de données de taille modérée. 
+% Elles reposent aussi sur des bases théoriques solides et peuvent être adaptées 
+% à différents types de données.\newline
+
+% Elles présentent toutefois des limites : leur coût de calcul augmente fortement 
+% avec le nombre d'échantillons, leurs performances dépendent du réglage des 
+% hyperparamètres et leurs décisions sont parfois difficiles à interpréter. 
+% La prédiction peut aussi être lente, et l'obtention de probabilités nécessite 
+% une étape de calibrage supplémentaire.\newline
+
+% Les SVM peuvent souffrir de surapprentissage lorsque leur modèle est trop complexe, ou de 
+% sous-apprentissage lorsqu'il est trop simple. Le réglage des hyperparamètres et la validation 
+% croisée permettent de trouver un bon équilibre et d'améliorer leur capacité à généraliser à de 
+% nouvelles données.
 
 
 \newpage
