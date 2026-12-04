@@ -38,14 +38,14 @@ appliqué le K-means. Cette technique à la sera utiliser afin de découvrir des
 données appartenant à des images IRM. Ce processus passera par plusieurs étapes, incluant la préparation des données, 
 la sélection et la réduction de dimension. Puis, l'algorithme sera appliqué pour effectuer une plusieurs expérimentations 
 afin de faire l'étude d'hyperparamètres et d'évaluer les performances du modèle.
-\newline
+\newline\newline
 
 \section*{Notes}
 La rédaction et la mise en forme de ce document ont été réalisées avec LaTeX et 
 Visual Studio Code. Les outils de correction orthographique (Code Spell checker) et d'autocomplétion 
 (IntelliSense) ont été utilisés comme aide à la rédaction. Il peut donc y avoir une forme d'intelligence
 artificielle qui aide a la redaction.
-\newline
+\newline\newline
 
 \section{Choix, exploration et compréhension des données}
 Le projet OASIS[1] met gratuitement à la disposition des chercheurs des données d'imagerie du 
@@ -71,10 +71,10 @@ Pour l'exercice, on a utilisé seulement les données cliniques et anatomiques d
 mental (MMSE) est une échelle d'évaluation clinique de la démence sur 30 points. Les scores CDR sont interprétés comme suit : 0 
 indique l'absence de démence, 0,5 une démence très légère, 1 une démence légère et 2 une démence modérée. 
 Tous les participants présentant un score CDR supérieur à 0 ont reçu un diagnostic de maladie d'Alzheimer probable.
-\newline
+\newline\newline
 Les volumes anatomiques dérivés comprennent le volume intracrânien total estimé (eTIV), exprimé en mm$^3$. Le facteur 
 de mise à l'échelle de l'atlas (ASF) ainsi que le volume cérébral total normalisé (nWBV), 
-\newline
+\newline\newline
 Dans ce travail, seulement les échantillons des trois catégories sont conservés : 
 \begin{itemize}
     \item Démence légère (Mild Demented)
@@ -125,9 +125,6 @@ soit un total de 26.
 \end{figure}
 \vspace{0.5\baselineskip}
 
-
-
-
 \newpage
 \section{Compréhension et recherche sur l'algorithme}
 L'algorithme \textit{K-means} est une méthode d'apprentissage non supervisé qui regroupe les observations 
@@ -147,7 +144,20 @@ distance entre deux points. Il est généralement important de standardiser les 
 
 
 
-\section{Étude des paramètres et variantes }
+\section{Étude des paramètres et variantes}
+Dans cette expérimentation, on étudie l'effet de deux hyperparamètres principaux sur le clustering obtenu 
+par l'algorithme K-means.
+\newline\newline
+Le nombre de cluster indique le nombre de groupes que l'algorithme doit former. Ce choix influence directement 
+la partition obtenue. Un trop peu de clusters peuvent regrouper des observations différentes, tandis qu'un 
+nombre trop élevé peut les répartir en petits groupes. Il faut donc choisir cette valeur selon les données 
+et l'objectif de l'analyse.
+\newline\newline
+Le nombre d'initialisation indique combien de fois K-means est relancé avec des centroïdes de départ différents. 
+Comme K-means peut aboutir à des résultats différents selon les centres initiaux, plusieurs relances augmentent 
+les chances d'obtenir une meilleure partition et rendent le résultat plus stable. En contrepartie, cela augmente 
+le temps de calcul.
+\newline
 
 \begin{figure}[htbp]
     \centering
@@ -158,322 +168,134 @@ distance entre deux points. Il est généralement important de standardiser les 
 \end{figure}
 \vspace{0.5\baselineskip}
 
-% Dans l'image ci-dessus, on peut voir un pipeline qui standardise les caractéristiques et puis qui réduit 
-% leur nombre en conservant un pourcentage de la variance. Par la suite, on utilise un SVM pour classer les échantillons.
+Dans le tableau ci-dessous, il y a un résumé synthèse de tout les principale hyperparamètres. On peut voir 
+la fonction que chacun de chacun ainsi que leur effets sur le clustering. De plus, on y retrouve 
+les valeurs typique qui vont être tester.
 
-% Dans le tableau ci-dessous, il y a un résumé synthèse de tout les principale hyperparamètres. On peut voir 
-% la fonction que chacun de chacun ainsi que leur effets sur l'hyperplan qui segmente les échantillons. De plus, 
-% les valeurs typique qui vont être tester plus tard.
+\begin{table}[htbp]
+    \centering
+    \caption{Principaux hyperparamètres du k-means \cite{noauthor_svc_nodate}}
+    \label{tab:hyperparametres}
+    \begin{tabularx}{\textwidth}{
+        |>{\ttfamily}l
+        |X
+        |X
+        |>{\ttfamily}l|
+    }
+        \hline
+        \normalfont\textbf{Hyperparamètres} &
+        \textbf{Fonction} &
+        \textbf{Effets} &
+        \normalfont\textbf{Valeurs testées} \\
+        \hline
+        n\_clusters &
+        Nombre de groupes que K-means doit créer &
+        Définit le nombre de clusters dans lesquels les observations sont réparties &
+        \normalfont{ 2 à 10} \\
+        \hline
 
-% \begin{table}[htbp]
-%     \centering
-%     \caption{Principaux hyperparamètres d'un SVM \cite{noauthor_svc_nodate}}
-%     \label{tab:hyperparametres-svm}
-%     \begin{tabularx}{\textwidth}{
-%         |>{\ttfamily}l
-%         |X
-%         |X
-%         |>{\ttfamily}l|
-%     }
-%         \hline
-%         \normalfont\textbf{Hyperparamètre} &
-%         \textbf{Fonction} &
-%         \textbf{Effets} &
-%         \normalfont\textbf{Valeurs} \\
-%         \hline
-%         kernel &
-%         Type de noyau utilisé &
-%         Détermine la forme de la frontière de décision &
-%         \normalfont\texttt{linear}, \texttt{poly}, \texttt{rbf}, \texttt{sigmoid} \\
-%         \hline
+        init &
+        Méthode d'initialisation des centroïdes &
+        Détermine comment les centroïdes sont initialisés au début de l'algorithme &
+        \normalfont{k-means++} \\
+        \hline
 
-%         C &
-%         Pénalisation des erreurs de classification &
-%         Une faible valeur favorise une marge plus large et peut entraîner du sous-apprentissage ; une valeur élevée pénalise davantage les erreurs et peut favoriser le surapprentissage &
-%         \normalfont{0.01 à 100} \\
-%         \hline
+        max\_iter &
+        Nombre maximal d'itérations par exécution &
+        Limite le nombre d'étapes de mise à jour des centroïdes pour chaque exécution &
+        \normalfont{10 à 100} par pas de 10 \\
+        \hline
 
-%         gamma &
-%         Inverse du rayon d'influence, notamment pour le noyau RBF &
-%         Une faible valeur produit une frontière plus lisse ; une valeur élevée peut la rendre plus complexe &
-%         \normalfont{0.001 à 10.0} \\
-%         \hline
+        Algorithm &
+        Algorithme utilisé pour l'optimisation &
+        Détermine la méthode employée pour calculer les clusters &
+        \normalfont{lloyd} \\
+        \hline
 
-%         degree &
-%         Degré du polynôme utilisé par le noyau polynomial &
-%         Un degré plus élevé permet une frontière de décision plus flexible &
-%         \normalfont{2 à 5} \\
-%         \hline
-
-%         coef0 &
-%         Terme constant des noyaux polynomial et sigmoid &
-%         Influence la forme du noyau, notamment dans le cas du noyau polynomial &
-%         \normalfont{0.0 à 1.0} \\
-%         \hline
-%     \end{tabularx}
-% \end{table}
+        PCA &
+        Nombre de composantes principales conservées par la PCA &
+        Réduit les données à deux dimensions avant l'application de K-means &
+        \normalfont{2} \\
+        \hline
+    \end{tabularx}
+\end{table}
 
 
-% \newpage
-% \section{Protocole de validation et métriques}
-% Afin de cherche la meilleure combinaison de paramètres pour un modèle. On a utiliser la librairie 
-% GridSearchCV\cite{noauthor_gridsearchcv_nodate}. Elle teste les combinaisons indiquées et évalue chacune 
-% avec une validation croisée, puis sélectionne celle qui obtient le meilleur score.
+\newpage
+\section{Protocole expérimental et critères d'évaluation}
+Afin d'évaluer les performances de l'algorithme K-means, on a utilisé plusieurs critères d'évaluation. 
+Le premier est l'indice de silhouette, qui mesure la cohésion et la séparation des clusters. Il varie 
+entre -1 et 1. Des valeurs proches de 1 indiquent des clusters bien séparés et cohérents. Tandis 
+que des valeurs négatives suggèrent un mauvais regroupement.
+\newline\newline
+Le deuxième critère est l'indice de Davies-Bouldin, qui évalue la compacité et la séparation des clusters.
+Des valeurs plus faibles indiquent de meilleurs regroupements, car elles reflètent des clusters plus 
+compacts et mieux séparés.
+\newline\newline
+On peut aussi calculer l'inertie intra-classe, qui mesure la somme des distances au carré entre les 
+points et le centroïde de leur cluster. Des valeurs plus faibles d'inertie intra-classe indiquent 
+des clusters plus compacts et homogènes.
+\newline\newline
+ARI (Adjusted Rand Index) mesure la similarité entre les groupes prédits et les catégories 
+de référence, en corrigeant le score pour tenir compte du hasard. Un ARI élevé indique une bonne 
+correspondance entre les clusters et les classes. Un ARI proche de 0 suggère une correspondance 
+comparable au hasard.
+\newline\newline
+NMI (Normalized Mutual Information) mesure à quel point les groupes prédits correspondent aux 
+catégories de référence, à partir de l'information qu'ils partagent. Un NMI élevé indique une forte 
+correspondance entre les clusters et les classes, tandis qu'un NMI faible suggère une faible 
+information partagée.
+\newline\newline
 
-% \begin{figure}[htbp]
-%     \centering
-%     \includegraphics[width=0.95\textwidth]{img/gridsearchcv.JPG}
-%     \caption{Utilisation de GridSearchCV}
-%     \label{fig:GridSearchCV}
-% \end{figure}
+PLD ----------------------------------------------------------------------
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[height=0.4\textheight,width=1.0
+    \textwidth]{img/best_n_cluster_davi.JPG}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:plot1}
+\end{figure}
+\vspace{0.5\baselineskip}
 
-% Pour chaque combinaison, GridSearchCV évalue les performances en validation croisée (cv), avec l'accuracy 
-% comme mesure. Il teste chacune des combinaisons répétée pour les différentes validations croisées avec 
-% StratifiedKFold\cite{noauthor_stratifiedkfold_nodate}. Cela signifie que chaque combinaison de paramètres sera évaluée sur ces 10 découpages, 
-% puis comparée selon son accuracy moyenne.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[height=0.4\textheight,width=1.0
+    \textwidth]{img/best_n_init_silouette.JPG}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:plot2}
+\end{figure}
+\vspace{0.5\baselineskip}
 
-% Après l'entrainment du model, on prend le meilleur résultat avec les meilleurs paramètres. 
+\section{Présentation et interprétation des résultats}
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[height=0.4\textheight,width=1.0
+    \textwidth]{img/different_seeds_seed_22_top_02_clusters-3_features-eTIV__mm3____ASF_init-70_k-3.png}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:plot3}
+\end{figure}
+\vspace{0.5\baselineskip}
 
-% Pour finir, le meilleur modèle est évalué sur les données de test, qu'il n'a pas vues pendant 
-% son entraînement. Il prédit la classe de chaque échantillon. Ces prédictions sont comparées 
-% aux vraies classes pour calculer son exactitude et produire des documents afin de faciliter 
-% l'analyse des performances du modèle sur les données de test.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[height=0.4\textheight,width=1.0
+    \textwidth]{img/different_seeds_seed_22_top_07_clusters-8_features-CDR___eTIV__mm3__init-70_k-8.png}
+    \caption{Distribution des caractéristiques sélectionnées}
+    \label{fig:plot4}
+\end{figure}
+\vspace{0.5\baselineskip}
 
-% \section{Présentation et interprétation des résultats}
-% \subsection{Noyau linéaire (linear)}
-% \begin{figure}[htbp]
-%     \centering
+\newpage
+\section{Bilan critique de l'algorithme}
 
-%     \includegraphics[width=0.68\textwidth]{img/score lineaire.JPG}
-%     \hfill
-%     \includegraphics[width=0.28\textwidth]{img/matrix_lineaire.JPG}
+K-means est un algorithme simple à comprendre et à mettre en oeuvre, rapide et adapté aux grands ensembles 
+de données. Cependant, il faut choisir le nombre de groupes à l'avance, et les résultats peuvent dépendre 
+de l'initialisation. Il est aussi sensible aux valeurs aberrantes et convient moins bien aux groupes de formes non convexes.
 
-%     \par\vspace{0.5cm}
-
-%     \includegraphics[width=\textwidth]{img/kernel-linear_C-0.1_PCA-0.8_courbes.png}
-
-%     \caption{Résultats du noyau linéaire}
-%     \label{fig:linear}
-% \end{figure}
-
-% La matrice de confusion montre que le modèle classe correctement 36 images
-% \textit{Mild Demented}, 36 images \textit{Non Dementia} et 24 images
-% \textit{Very Mild Demented}. Sur les 180 images évaluées, 96 sont correctement
-% classées, ce qui correspond à une exactitude de 53,3\,\%.\newline\newline
-
-% Le rapport de classification indique que la classe \textit{Non Dementia}
-% obtient le meilleur F1-score (0,615), tandis que la classe
-% \textit{Very Mild Demented} obtient le plus faible (0,440). Le F1-score macro
-% est de 0,531 et le F1-score pondéré est de 0,535.
-% \newline\newline
-
-% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-% (AUC = 0,830), suivie de \textit{Mild Demented} (0,730). 
-% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,639).\newline\newline
-
-% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-% est de 0,662 pour \textit{Non Dementia}, de 0,615 pour \textit{Mild Demented} et 
-% de 0,411 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-% \textit{Very Mild Demented}.\newline\newline
-
-% Les paramètres retenus pour le modèle SVM sont les suivants :
-% \begin{itemize}
-%     \item Noyau : linéaire (\textit{linear})
-%     \item Paramètre de régularisation \(C\) : \(0{,}1\)
-%     \item Variance conservée par la PCA : \(80\,\%\)
-% \end{itemize}
-% \vspace{0.5\baselineskip}
-% Aucun paramètre \(\gamma\) ni \textit{coef0} n'est indiqué pour ce noyau.
-
-% \newpage
-% \subsection{Noyau polynomial (poly)}
-% \begin{figure}[htbp]
-%     \centering
-
-%     \includegraphics[width=0.68\textwidth]{img/score poly.JPG}
-%     \hfill
-%     \includegraphics[width=0.28\textwidth]{img/matrix poly.JPG}
-
-%     \par\vspace{0.5cm}
-
-%     \includegraphics[width=\textwidth]{img/kernel-poly_C-2_PCA-0.99_gamma-auto_coef0-0.1_courbes.png}
-
-%     \caption{Résultats du noyau polynomial}
-%     \label{fig:polynomial}
-% \end{figure}
-
-% La matrice de confusion montre que le modèle classe correctement 56 images
-% \textit{Mild Demented}, 54 images \textit{Non Dementia} et 41 images
-% \textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
-% classées, ce qui correspond à une exactitude de 83,9\,\%.\newline\newline
-
-% Le rapport de classification indique que la classe \textit{Non Dementia}
-% obtient le meilleur F1-score (0,9), tandis que la classe
-% \textit{Very Mild Demented} obtient le plus faible (0,774). Le F1-score macro
-% est de 0,836 et le F1-score pondéré est de 0,839.
-% \newline\newline
-
-% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-% (AUC = 0,958), suivie de \textit{Mild Demented} (0,930). 
-% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,921).\newline\newline
-
-% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-% est de 0,933 pour \textit{Non Dementia}, de 0,884 pour \textit{Mild Demented} et 
-% de 0,794 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-% \textit{Very Mild Demented}.\newline\newline
-
-% Les paramètres retenus pour le modèle SVM sont les suivants :
-% \begin{itemize}
-%     \item Noyau : linéaire (\textit{linear})
-%     \item Paramètre de régularisation \(C\) : \(0{,}1\)
-%     \item Variance conservée par la PCA : \(80\,\%\)
-%     \item Paramètre \(\gamma\) : \textit{auto}
-%     \item Paramètre \textit{coef0} : \(0{,}1\)
-% \end{itemize}
-% \vspace{0.5\baselineskip}
-% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-% numériques prédéfinies.
-
-% \newpage
-% \subsection{Noyau RBF}
-% \begin{figure}[htbp]
-%     \centering
-
-%     \includegraphics[width=0.68\textwidth]{img/score rbf.JPG}
-%     \hfill
-%     \includegraphics[width=0.28\textwidth]{img/matrix rbf.JPG}
-
-%     \par\vspace{0.5cm}
-
-%     \includegraphics[width=\textwidth]{img/kernel-rbf_C-2_PCA-0.8_gamma-auto_courbes.png}
-
-%     \caption{Résultats du noyau RBF}
-%     \label{fig:RBF}
-% \end{figure}
-
-% La matrice de confusion montre que le modèle classe correctement 55 images
-% \textit{Mild Demented}, 52 images \textit{Non Dementia} et 38 images
-% \textit{Very Mild Demented}. Sur les 180 images évaluées, 145 sont correctement
-% classées, ce qui correspond à une exactitude de 80,6\,\%.\newline\newline
-
-% Le rapport de classification indique que la classe \textit{Mild Demented}
-% obtient le meilleur F1-score (0,833), tandis que la classe
-% \textit{Very Mild Demented} obtient le plus faible (0,738). Le F1-score macro
-% est de 0,801 et le F1-score pondéré est de 0,805.
-% \newline\newline
-
-% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-% (AUC = 0,935), suivie de \textit{Mild Demented} (0,908). 
-% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,896).\newline\newline
-
-% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-% est de 0,885 pour \textit{Non Dementia}, de 0,879 pour \textit{Mild Demented} et 
-% de 0,816 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-% \textit{Very Mild Demented}.\newline\newline
-
-% Les paramètres retenus pour le modèle SVM sont les suivants :
-% \begin{itemize}
-%     \item Noyau : linéaire (\textit{RBF})
-%     \item Paramètre de régularisation \(C\) : \(2{,}0\)
-%     \item Variance conservée par la PCA : \(80\,\%\)
-%     \item Paramètre \(\gamma\) : \textit{auto}
-% \end{itemize}
-% \vspace{0.5\baselineskip}
-
-% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-% numériques prédéfinies. Aucun paramètre \textit{coef0} n'est indiqué pour ce noyau.
-
-% \newpage
-% \subsection{Noyau sigmoïde (sigmoid)}
-% \begin{figure}[htbp]
-%     \centering
-
-%     \includegraphics[width=0.68\textwidth]{img/score sigmoid.JPG}
-%     \hfill
-%     \includegraphics[width=0.28\textwidth]{img/matrix sigmoid.JPG}
-
-%     \par\vspace{0.5cm}
-
-%     \includegraphics[width=\textwidth]{img/kernel-sigmoid_C-0.5_PCA-0.9_courbes.png}
-
-%     \caption{Résultats du noyau sigmoid}
-%     \label{fig:sigmoid}
-% \end{figure}
-
-% La matrice de confusion montre que le modèle classe correctement 34 images
-% \textit{Mild Demented}, 34 images \textit{Non Dementia} et 26 images
-% \textit{Very Mild Demented}. Sur les 180 images évaluées, 151 sont correctement
-% classées, ce qui correspond à une exactitude de 46,7\,\%.\newline\newline
-
-% Le rapport de classification indique que la classe \textit{Non Dementia}
-% obtient le meilleur F1-score (0,567), tandis que la classe
-% \textit{Very Mild Demented} obtient le plus faible (0,491). Le F1-score macro
-% est de 0,521 et le F1-score pondéré est de 0,523.
-% \newline\newline
-
-% La courbe ROC montre que le modèle distingue le mieux la classe \textit{Non Dementia} 
-% (AUC = 0,800), suivie de \textit{Mild Demented} (0,713). 
-% La classe \textit{Very Mild Demented} est la moins bien distinguée (0,641).\newline\newline
-
-% La courbe précision-rappel confirme cette tendance : la moyenne de precision (AP) 
-% est de 0,656 pour \textit{Non Dementia}, de 0,608 pour \textit{Mild Demented} et 
-% de 0,414 pour \textit{Very Mild Demented}. Le modèle obtient donc ses meilleurs 
-% résultats pour \textit{Non Dementia} et ses résultats les plus faibles pour 
-% \textit{Very Mild Demented}.\newline\newline
-
-% Les paramètres retenus pour le modèle SVM sont les suivants :
-% \begin{itemize}
-%     \item Noyau : linéaire (\textit{linear})
-%     \item Paramètre de régularisation \(C\) : \(0{,}5\)
-%     \item Variance conservée par la PCA : \(90\,\%\)
-%     \item Paramètre \(\gamma\) : \textit{scale}
-%     \item Paramètre \textit{coef0} : \(0{,}0\)
-% \end{itemize}
-% \vspace{0.5\baselineskip}
-% Les meilleurs résultats ont été obtenus avec les valeurs automatiques de
-% \(\gamma\) (\textit{auto} et \textit{scale}), plutôt qu'avec les valeurs
-% numériques prédéfinies.
-
-% \subsection{Analyses des résultats}
-% Les résultats montrent que le choix du noyau influence fortement les performances du SVM. 
-% Le noyau polynomial obtient les meilleurs résultats suivi du noyau RBF. Ces deux noyaux 
-% distinguent mieux les classes que les noyaux linéaire et sigmoïde. Donc leur performances 
-% restent modestes.\newline
-
-% Pour les quatre modèles, la classe Very Mild Demented est la plus difficile à reconnaître. 
-% Elle présente les scores les plus faibles, ce qui suggère une confusion plus importante avec 
-% les autres classes. À l'inverse, la classe Non Dementia est généralement mieux distinguée. 
-% même si le noyau RBF obtient son meilleur F1-score pour Mild Demented.\newline
-
-% Parmi les modèles évalués avec la grille de paramètre définit dans le code, le noyau polynomial constitue le 
-% meilleur choix. Cependant, une exploration supplémentaire sur les hyperparamètres serait 
-% nécessaire pour choisir quelle est le meilleur noyau.\newline
-% \newpage
-% \section{Bilan critique de l'algorithme}
-
-
-% Les méthodes à noyaux offrent une grande flexibilité et permettent de modéliser des 
-% relations non linéaires, même avec des jeux de données de taille modérée. 
-% Elles reposent aussi sur des bases théoriques solides et peuvent être adaptées 
-% à différents types de données.\newline
-
-% Elles présentent toutefois des limites : leur coût de calcul augmente fortement 
-% avec le nombre d'échantillons, leurs performances dépendent du réglage des 
-% hyperparamètres et leurs décisions sont parfois difficiles à interpréter. 
-% La prédiction peut aussi être lente, et l'obtention de probabilités nécessite 
-% une étape de calibrage supplémentaire.\newline
-
-% Les SVM peuvent souffrir de surapprentissage lorsque leur modèle est trop complexe, ou de 
-% sous-apprentissage lorsqu'il est trop simple. Le réglage des hyperparamètres et la validation 
-% croisée permettent de trouver un bon équilibre et d'améliorer leur capacité à généraliser à de 
-% nouvelles données.
+Quand le nombre de dimensions augmente, les distances entre les exemples deviennent plus similaires, 
+ce qui complique leur distinction par K-means. Ce phénomène est appelé la "malédiction de la dimensionnalité".
 
 
 \newpage
